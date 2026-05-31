@@ -1,0 +1,102 @@
+# ============================================================
+# Satisfactory Dedicated Server – Docker Compose Stack
+# https://satisfactory.wiki.gg/wiki/Dedicated_servers
+#
+# This file is self-contained and can be used directly in
+# Portainer, Dockhand, or any Docker Compose environment.
+# All settings have defaults – adjust only what you need.
+#
+# For local builds use "build: ." (uncomment below).
+# For pre-built images use "image:" (default).
+# ============================================================
+
+services:
+  satisfactory:
+    # -- Use ONE of the following: --
+    # For pre-built image from Docker Hub (default):
+    image: rndmjoker/gameserver-steam-satisfactory:latest
+    # Alternative: GitHub Container Registry:
+    # image: ghcr.io/rndmjoker/gameserver-steam-satisfactory:latest
+    # For local build (requires Dockerfile):
+    # build: .
+    container_name: satisfactory-server
+    restart: unless-stopped
+    # Required on some hosts where Docker's seccomp profile blocks
+    # SteamCMD IPv6 socket creation (CreateBoundSocket error 38)
+    security_opt:
+      - seccomp=unconfined
+    network_mode: host
+    volumes:
+      # Game files (SteamCMD downloads, server binary)
+      - serverdata:/home/steam/serverdata
+      # Config templates
+      - serverconfig:/home/steam/serverconfig
+      # Saves, blueprints, and server settings (inside serverdata)
+      # These are subdirectories of serverdata but can be mapped
+      # separately for easier access:
+      # - ./saves:/home/steam/serverdata/FactoryGame/Saved/SaveGames
+      # - ./logs:/home/steam/serverdata/FactoryGame/Saved/Logs
+      # - ./backups:/home/steam/serverdata/backups
+    # When using bridge networking instead of host mode, comment out
+    # network_mode above and uncomment ports below:
+    # ports:
+    #   - "7777:7777/udp"
+    #   - "7777:7777/tcp"
+    #   - "8888:8888/tcp"
+    mem_limit: ${MEM_LIMIT:-12g}
+    environment:
+      # ── Docker Infrastructure ─────────────────────────────
+      - GAME_PORT=7777
+      - RELIABLE_PORT=8888
+      # - MEM_LIMIT=12g
+      # - STEAM_LOGIN=anonymous
+      # - SKIP_STEAM_UPDATE=false
+
+      # ── Steam Branch ──────────────────────────────────────
+      # Set to "true" for the Experimental branch
+      - STEAMBETA=false
+      # Custom beta branch (overrides STEAMBETA)
+      # - STEAMBETAID=
+      # Password for custom beta branch
+      # - STEAMBETAKEY=
+
+      # ── Server Engine Settings ────────────────────────────
+      # These override the .ini config files via command-line.
+      # Most basic settings (name, password) are set in-game
+      # via Server Manager after first connecting.
+      #
+      # Maximum concurrent players
+      - MAXPLAYERS=4
+      # Number of rotating autosave slots
+      - AUTOSAVENUM=5
+      # Maximum server tick rate
+      - MAXTICKRATE=30
+      # Maximum objects in game world
+      - MAXOBJECTS=2162688
+      # Client connection timeout (seconds)
+      - TIMEOUT=30
+      # Enable asset streaming
+      - SERVERSTREAMING=true
+
+      # ── Server Behavior ──────────────────────────────────
+      # Auto-pause when no players connected
+      - AUTOPAUSE=true
+      # Auto-save when last player disconnects
+      - AUTOSAVE_ON_DISCONNECT=true
+      # Disable FICSMAS and other seasonal events
+      - DISABLE_SEASONAL_EVENTS=false
+      # Network binding (:: = all IPv4+IPv6)
+      # - MULTIHOME=::
+
+      # ── Backup ────────────────────────────────────────────
+      # Auto-backup saves on every container start (keeps last 5)
+      - AUTOBACKUP=true
+
+      # ── Crash Reporting ─────────────────────────────────────
+      # Upload crash reports to Coffee Stain (default: true)
+      # Set to "false" to disable automatic crash dump uploads
+      # - CRASH_REPORTING=true
+
+volumes:
+  serverdata:
+  serverconfig:
